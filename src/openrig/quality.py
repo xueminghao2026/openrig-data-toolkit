@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
+from numbers import Real
 from typing import Any
 
 import pandas as pd
@@ -44,6 +46,44 @@ def validate_frame(
 ) -> QualityReport:
     """Inspect a DataFrame without mutating it; return machine-readable findings."""
     cfg = config or QualityConfig()
+    if (
+        isinstance(cfg.constant_run_length, bool)
+        or not isinstance(cfg.constant_run_length, int)
+        or cfg.constant_run_length < 1
+    ):
+        raise ValueError("constant_run_length must be a positive integer")
+
+    for name, bounds in cfg.ranges.items():
+        if not isinstance(bounds, tuple) or len(bounds) != 2:
+            raise ValueError(f"range for {name!r} must be a (lower, upper) tuple")
+        lower, upper = bounds
+        for bound in (lower, upper):
+            if bound is not None and (
+                isinstance(bound, bool)
+                or not isinstance(bound, Real)
+                or not math.isfinite(bound)
+            ):
+                raise ValueError(f"range bounds for {name!r} must be finite numbers or None")
+        if lower is not None and upper is not None and lower > upper:
+            raise ValueError(f"range lower bound exceeds upper bound for {name!r}")
+
+    for name, threshold in cfg.spike_thresholds.items():
+        if (
+            isinstance(threshold, bool)
+            or not isinstance(threshold, Real)
+            or not math.isfinite(threshold)
+            or threshold < 0
+        ):
+            raise ValueError(f"spike threshold for {name!r} must be a finite non-negative number")
+
+    if cfg.stale_after is not None:
+        try:
+            stale_duration = pd.Timedelta(cfg.stale_after)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("stale_after must be a valid non-negative duration") from exc
+        if pd.isna(stale_duration) or stale_duration < pd.Timedelta(0):
+            raise ValueError("stale_after must be a valid non-negative duration")
+
     issues: list[dict[str, Any]] = []
     columns = list(frame.columns)
 
