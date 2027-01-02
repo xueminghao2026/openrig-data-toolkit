@@ -51,3 +51,34 @@ def test_validation_does_not_mutate_input():
     before = frame.copy(deep=True)
     validate_frame(frame)
     pd.testing.assert_frame_equal(frame, before)
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        QualityConfig(ranges={"value": (10, 1)}),
+        QualityConfig(ranges={"value": ("low", 10)}),
+        QualityConfig(spike_thresholds={"value": -1}),
+        QualityConfig(spike_thresholds={"value": float("nan")}),
+        QualityConfig(constant_run_length=0),
+        QualityConfig(stale_after="-1s"),
+        QualityConfig(stale_after="not-a-duration"),
+    ],
+)
+def test_rejects_invalid_quality_configuration(config):
+    frame = pd.DataFrame({"timestamp": ["2025-01-01T00:00:00Z"], "value": [1]})
+    with pytest.raises(ValueError):
+        validate_frame(frame, config=config)
+
+
+def test_accepts_valid_zero_spike_threshold_and_open_range_bounds():
+    frame = pd.DataFrame({"timestamp": ["2025-01-01T00:00:00Z"], "value": [1]})
+    report = validate_frame(
+        frame,
+        config=QualityConfig(
+            ranges={"value": (None, 2)},
+            spike_thresholds={"value": 0},
+            constant_run_length=1,
+        ),
+    )
+    assert report.passed
