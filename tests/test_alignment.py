@@ -51,3 +51,31 @@ def test_invalid_timestamp_rejected():
     right = pd.DataFrame({"timestamp": ["2025-01-01T00:00:00Z"]})
     with pytest.raises(ValueError):
         align_frames(left, right)
+
+
+def test_alignment_accepts_mixed_timestamp_formats():
+    left = pd.DataFrame({"timestamp": ["2025-01-01T00:00:02Z"]})
+    right = pd.DataFrame({
+        "timestamp": ["2025-01-01 00:00:01"],
+        "value": [7],
+    })
+    result = align_frames(left, right, tolerance="2s")
+    assert result.loc[0, "value"] == 7
+
+
+def test_alignment_rejects_reserved_right_timestamp_column():
+    left = pd.DataFrame({"timestamp": ["2025-01-01T00:00:00Z"]})
+    right = pd.DataFrame({
+        "timestamp": ["2025-01-01T00:00:00Z"],
+        "timestamp_right": ["do-not-overwrite"],
+    })
+    with pytest.raises(ValueError, match="reserved alignment output"):
+        align_frames(left, right)
+
+
+def test_alignment_rejects_nat_tolerance_and_invalid_suffixes():
+    frame = pd.DataFrame({"timestamp": ["2025-01-01T00:00:00Z"]})
+    with pytest.raises(ValueError, match="non-negative duration"):
+        align_frames(frame, frame, tolerance="NaT")
+    with pytest.raises(ValueError, match="exactly two"):
+        align_frames(frame, frame, suffixes=("_left",))
