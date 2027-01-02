@@ -8,7 +8,7 @@ version = "0.3.2"
 description = "Quality checks and timestamp alignment for industrial time-series data"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 authors = [{ name = "OpenRig Data Toolkit contributors" }]
 dependencies = ["pandas>=2.0"]
 
