@@ -13,19 +13,50 @@ def align_frames(
     tolerance: str | pd.Timedelta = "1s",
     suffixes: tuple[str, str] = ("_left", "_right"),
 ) -> pd.DataFrame:
-    """Return a new as-of-joined frame; inputs are not modified."""
+    """As-of join two frames and expose the matched right timestamp and signed delta.
+
+    The delta is right timestamp minus left timestamp. Unmatched rows retain null
+    right-side values and a null delta. Neither input frame is modified.
+    """
     if direction not in {"nearest", "backward", "forward"}:
         raise ValueError("direction must be nearest, backward, or forward")
     for label, frame in (("left", left), ("right", right)):
         if timestamp_column not in frame.columns:
-            raise ValueError(f"{label} frame is missing timestamp column {timestamp_column!r}")
+            raise ValueError(
+                f"{label} frame is missing timestamp column {timestamp_column!r}"
+            )
+    try:
+        tolerance_value = pd.Timedelta(tolerance)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("tolerance must be a valid non-negative duration") from exc
+    if tolerance_value < pd.Timedelta(0):
+        raise ValueError("tolerance must be non-negative")
+
+    right_timestamp = f"{timestamp_column}{suffixes[1]}"
+    delta_column = "alignment_delta"
+    if right_timestamp in left.columns or delta_column in left.columns or delta_column in right.columns:
+        raise ValueError("input contains a reserved alignment output column")
+
     ldf = left.copy()
     rdf = right.copy()
-    ldf[timestamp_column] = pd.to_datetime(ldf[timestamp_column], errors="raise", utc=True)
-    rdf[timestamp_column] = pd.to_datetime(rdf[timestamp_column], errors="raise", utc=True)
-    ldf = ldf.sort_values(timestamp_column)
-    rdf = rdf.sort_values(timestamp_column)
-    return pd.merge_asof(
-        ldf, rdf, on=timestamp_column, direction=direction,
-        tolerance=pd.Timedelta(tolerance), suffixes=suffixes,
+    ldf[timestamp_column] = pd.to_datetime(
+        ldf[timestamp_column], errors="raise", utc=True
     )
+    rdf[timestamp_column] = pd.to_datetime(
+        rdf[timestamp_column], errors="raise", utc=True
+    )
+    ldf = ldf.sort_values(timestamp_column)
+    rdf = rdf.rename(columns={timestamp_column: right_timestamp})
+    rdf = rdf.sort_values(right_timestamp)
+
+    result = pd.merge_asof(
+        ldf,
+        rdf,
+        left_on=timestamp_column,
+        right_on=right_timestamp,
+        direction=direction,
+        tolerance=tolerance_value,
+        suffixes=suffixes,
+    )
+    result[delta_column] = result[right_timestamp] - result[timestamp_column]
+    return result
