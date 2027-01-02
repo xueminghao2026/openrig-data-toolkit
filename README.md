@@ -57,6 +57,7 @@ print(report.to_dict())
 - Source files are read-only from the toolkit's perspective.
 - No automatic interpolation or silent correction is performed.
 - Timestamp alignment is an explicit transformation; unmatched rows remain visible as nulls.
+- Alignment normalizes timestamps to UTC. Timezone-aware values are converted to UTC; timezone-naive values are interpreted as UTC, not localized to the machine's timezone. Validate source timezone information before alignment when naive timestamps may represent another timezone. The validator flags timezone-naive timestamps.
 - Alignment deltas are signed differences (matched right timestamp minus left timestamp), not corrected measurements.
 - Reports identify detected issues and do not claim that data is safe for equipment control.
 - Use synthetic or otherwise authorized data in examples and tests.
