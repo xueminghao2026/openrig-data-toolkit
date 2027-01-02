@@ -1,0 +1,17 @@
+[
+  {
+    "timestamp": "2025-01-01T00:00:00Z",
+    "sensor_a": 12.4,
+    "sensor_b": 7.8
+  },
+  {
+    "timestamp": "2025-01-01T00:00:01Z",
+    "sensor_a": 12.6,
+    "sensor_b": 7.9
+  },
+  {
+    "timestamp": "2025-01-01T00:00:02Z",
+    "sensor_a": 12.5,
+    "sensor_b": 8.0
+  }
+]
