@@ -33,3 +33,12 @@ def test_numeric_column_must_exist_and_be_numeric():
         generate_anomaly_fixtures(_frame(), numeric_columns=("missing",))
     with pytest.raises(ValueError, match="numeric dtype"):
         generate_anomaly_fixtures(_frame(), numeric_columns=("timestamp",))
+
+
+def test_anomaly_fixtures_support_non_range_dataframe_index():
+    source = _frame().set_axis([f"row-{i}" for i in range(8)])
+    original = source.copy(deep=True)
+    result, metadata = generate_anomaly_fixtures(source, seed=11)
+    assert len(result) == len(source) + 1
+    assert metadata
+    pd.testing.assert_frame_equal(source, original)
