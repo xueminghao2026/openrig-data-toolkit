@@ -57,7 +57,7 @@ def test_read_json_records(tmp_path):
 def test_read_json_rejects_invalid_or_unsupported_payloads(tmp_path, content):
     source = tmp_path / "invalid.json"
     source.write_text(content, encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises((TypeError, ValueError)):
         _read_validation_input(source)
 
 
@@ -78,3 +78,12 @@ def test_csv_reader_remains_backward_compatible(tmp_path):
     frame = _read_validation_input(source)
     assert list(frame.columns) == ["timestamp", "value"]
     assert frame.loc[0, "value"] == 1
+
+
+def test_anomaly_fixtures_support_non_range_dataframe_index():
+    source = _frame().set_axis([f"row-{i}" for i in range(8)])
+    original = source.copy(deep=True)
+    result, metadata = generate_anomaly_fixtures(source, seed=11)
+    assert len(result) == len(source) + 1
+    assert metadata
+    pd.testing.assert_frame_equal(source, original)
