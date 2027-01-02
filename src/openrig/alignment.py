@@ -17,6 +17,10 @@ def align_frames(
 
     The delta is right timestamp minus left timestamp. Unmatched rows retain null
     right-side values and a null delta. Neither input frame is modified.
+
+    Timestamps are normalized to UTC. Naive timestamps are interpreted as UTC;
+    callers should validate their source timezone before alignment when it is
+    not explicitly UTC. Use validate_frame to flag timezone-naive timestamps.
     """
     if direction not in {"nearest", "backward", "forward"}:
         raise ValueError("direction must be nearest, backward, or forward")
