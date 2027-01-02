@@ -83,3 +83,10 @@ def test_accepts_valid_zero_spike_threshold_and_open_range_bounds():
         ),
     )
     assert report.passed
+
+
+def test_missing_timestamp_column_is_reported():
+    frame = pd.DataFrame({"value": [1, 2, 3]})
+    report = validate_frame(frame)
+    assert not report.passed
+    assert {"code": "missing_timestamp_column", "column": "timestamp"} in report.issues
