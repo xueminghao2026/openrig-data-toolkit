@@ -151,6 +151,8 @@ def validate_frame(
                         "latest": valid.max().isoformat(),
                     }
                 )
+    else:
+        issues.append({"code": "missing_timestamp_column", "column": timestamp_column})
 
     for name, (lower, upper) in cfg.ranges.items():
         if name not in numeric_values:
