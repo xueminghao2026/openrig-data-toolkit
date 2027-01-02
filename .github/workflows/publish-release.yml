@@ -20,7 +20,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Build and publish release assets
+      - name: Build package and publish or update release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag_name || 'v0.3.2' }}
@@ -33,7 +33,7 @@ jobs:
           git checkout "${COMMIT_SHA}"
           python -m pip install --upgrade build
           python -m build
-          cat > release-notes.md <<'EOF'
+          cat > release-notes.md <<EOF
           ## OpenRig Data Toolkit ${RELEASE_TAG}
 
           Initial public release of the current repository baseline.
@@ -53,8 +53,14 @@ jobs:
           - GitHub Actions run 33 passed on commit ce010d42b21e21fb34f58f56e9ff06d7fce08bd6.
           - Independent local validation: 27 tests passed; Ruff checks passed; source distribution and wheel built successfully.
           EOF
-          gh release create "${RELEASE_TAG}" dist/*.whl dist/*.tar.gz \
-            --repo "${REPOSITORY}" \
-            --target "${COMMIT_SHA}" \
-            --title "OpenRig Data Toolkit ${RELEASE_TAG}" \
-            --notes-file release-notes.md
+          if gh release view "${RELEASE_TAG}" --repo "${REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --repo "${REPOSITORY}" \
+              --title "OpenRig Data Toolkit ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          else
+            gh release create "${RELEASE_TAG}" dist/*.whl dist/*.tar.gz \
+              --repo "${REPOSITORY}" \
+              --target "${COMMIT_SHA}" \
+              --title "OpenRig Data Toolkit ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          fi
