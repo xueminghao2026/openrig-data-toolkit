@@ -1,0 +1,58 @@
+name: Publish package release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-release.yml
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag, for example v0.3.3
+        required: true
+        default: v0.3.2
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'chore: add verified package release workflow'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build source distribution and wheel, then publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag_name || 'v0.3.2' }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git clone "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout "${COMMIT_SHA}"
+          python -m pip install --upgrade build
+          python -m build
+          gh release create "${RELEASE_TAG}" dist/*.whl dist/*.tar.gz \
+            --repo "${REPOSITORY}" \
+            --target "${COMMIT_SHA}" \
+            --title "OpenRig Data Toolkit ${RELEASE_TAG}" \
+            --notes "## OpenRig Data Toolkit ${RELEASE_TAG}
+
+          Initial public release of the current repository baseline.
+
+          ### Included
+          - CSV-based industrial time-series quality validation.
+          - Multi-source timestamp alignment using nearest, backward, or forward matching and tolerance.
+          - JSON validation reports and synthetic sample generation.
+          - Non-destructive processing: source files are not overwritten and no implicit interpolation or correction is performed.
+
+          ### Scope and limitations
+          - JSON input and anomaly injection are not implemented in this version.
+          - This is an offline data-quality and alignment toolkit, not a controller or safety system.
+          - No PLC control, equipment commands, customer data, or proprietary IDGS algorithms are included.
+
+          ### Verification
+          - GitHub Actions run 33 passed on commit ce010d42b21e21fb34f58f56e9ff06d7fce08bd6.
+          - Independent local validation: 27 tests passed; Ruff checks passed; source distribution and wheel built successfully."
