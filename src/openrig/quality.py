@@ -66,7 +66,7 @@ def validate_frame(
 
     if timestamp_column in frame.columns:
         raw_timestamps = frame[timestamp_column]
-        parsed_values = pd.to_datetime(raw_timestamps, errors="coerce", utc=True)
+        parsed_values = pd.to_datetime(raw_timestamps, errors="coerce", utc=True, format="mixed")
         invalid = int(parsed_values.isna().sum())
         if invalid:
             issues.append(
