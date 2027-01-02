@@ -21,3 +21,24 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: ruff check src tests
       - run: pytest
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade build
+      - run: python -m build
+      - name: Install wheel in a clean environment
+        run: |
+          python -m venv /tmp/openrig-wheel-test
+          /tmp/openrig-wheel-test/bin/python -m pip install --upgrade pip
+          /tmp/openrig-wheel-test/bin/python -m pip install pandas dist/*.whl
+      - name: Smoke-test installed command
+        run: |
+          /tmp/openrig-wheel-test/bin/openrig --help
+          /tmp/openrig-wheel-test/bin/openrig generate --rows 2 --output /tmp/openrig-sample.csv
+          test -s /tmp/openrig-sample.csv
