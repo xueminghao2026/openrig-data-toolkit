@@ -28,7 +28,7 @@ def generate_anomaly_fixtures(
     if not frame.columns.is_unique:
         raise ValueError("input columns must be unique")
 
-    result = frame.copy(deep=True)
+    result = frame.copy(deep=True).reset_index(drop=True)
     numeric = list(numeric_columns) if numeric_columns is not None else list(
         result.select_dtypes(include="number").columns
     )
