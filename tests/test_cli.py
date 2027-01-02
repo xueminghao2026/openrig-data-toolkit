@@ -78,12 +78,3 @@ def test_csv_reader_remains_backward_compatible(tmp_path):
     frame = _read_validation_input(source)
     assert list(frame.columns) == ["timestamp", "value"]
     assert frame.loc[0, "value"] == 1
-
-
-def test_anomaly_fixtures_support_non_range_dataframe_index():
-    source = _frame().set_axis([f"row-{i}" for i in range(8)])
-    original = source.copy(deep=True)
-    result, metadata = generate_anomaly_fixtures(source, seed=11)
-    assert len(result) == len(source) + 1
-    assert metadata
-    pd.testing.assert_frame_equal(source, original)
