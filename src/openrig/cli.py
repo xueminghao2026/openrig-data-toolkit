@@ -44,14 +44,14 @@ def _read_validation_input(path: str | Path) -> pd.DataFrame:
         raise ValueError("JSON input must be a non-empty array of objects")
     for index, row in enumerate(payload):
         if not isinstance(row, dict):
-            raise ValueError(f"JSON row {index} must be an object")
+            raise TypeError(f"JSON row {index} must be an object")
         for key, value in row.items():
             if not isinstance(key, str):
-                raise ValueError(f"JSON row {index} contains a non-string field name")
+                raise TypeError(f"JSON row {index} contains a non-string field name")
             if isinstance(value, (dict, list)):
-                raise ValueError(f"JSON row {index}, field {key!r}: nested objects and arrays are not supported")
+                raise TypeError(f"JSON row {index}, field {key!r}: nested objects and arrays are not supported")
             if value is not None and not isinstance(value, (str, int, float, bool)):
-                raise ValueError(f"JSON row {index}, field {key!r}: unsupported value type")
+                raise TypeError(f"JSON row {index}, field {key!r}: unsupported value type")
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError(f"JSON row {index}, field {key!r}: non-finite numbers are not supported")
     return pd.DataFrame.from_records(payload)
@@ -80,7 +80,7 @@ def main() -> None:
     if args.command == "validate":
         try:
             frame = _read_validation_input(args.input)
-        except (OSError, ValueError) as exc:
+        except (OSError, TypeError, ValueError) as exc:
             parser.error(str(exc))
         required = tuple(x.strip() for x in args.required.split(",") if x.strip())
         report = validate_frame(frame, args.timestamp, QualityConfig(required_columns=required))
