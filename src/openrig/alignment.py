@@ -20,6 +20,8 @@ def align_frames(
     """
     if direction not in {"nearest", "backward", "forward"}:
         raise ValueError("direction must be nearest, backward, or forward")
+    if len(suffixes) != 2:
+        raise ValueError("suffixes must contain exactly two strings")
     for label, frame in (("left", left), ("right", right)):
         if timestamp_column not in frame.columns:
             raise ValueError(
@@ -29,21 +31,26 @@ def align_frames(
         tolerance_value = pd.Timedelta(tolerance)
     except (TypeError, ValueError) as exc:
         raise ValueError("tolerance must be a valid non-negative duration") from exc
-    if tolerance_value < pd.Timedelta(0):
-        raise ValueError("tolerance must be non-negative")
+    if pd.isna(tolerance_value) or tolerance_value < pd.Timedelta(0):
+        raise ValueError("tolerance must be a valid non-negative duration")
 
     right_timestamp = f"{timestamp_column}{suffixes[1]}"
     delta_column = "alignment_delta"
-    if right_timestamp in left.columns or delta_column in left.columns or delta_column in right.columns:
+    if (
+        right_timestamp in left.columns
+        or right_timestamp in right.columns
+        or delta_column in left.columns
+        or delta_column in right.columns
+    ):
         raise ValueError("input contains a reserved alignment output column")
 
     ldf = left.copy()
     rdf = right.copy()
     ldf[timestamp_column] = pd.to_datetime(
-        ldf[timestamp_column], errors="raise", utc=True
+        ldf[timestamp_column], errors="raise", utc=True, format="mixed"
     )
     rdf[timestamp_column] = pd.to_datetime(
-        rdf[timestamp_column], errors="raise", utc=True
+        rdf[timestamp_column], errors="raise", utc=True, format="mixed"
     )
     ldf = ldf.sort_values(timestamp_column)
     rdf = rdf.rename(columns={timestamp_column: right_timestamp})
